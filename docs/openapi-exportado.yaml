@@ -1,0 +1,316 @@
+openapi: 3.0.1
+info:
+  title: API Bancaria
+  description: Servicio REST para gestión de cuentas y transferencias bancarias.
+  contact:
+    name: Equipo FinTech UTN
+    email: fintech@ejemplo.com
+  license:
+    name: Uso académico
+    url: https://www.utn.edu.ar
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Entorno local
+tags:
+- name: Cuentas
+  description: Operaciones sobre cuentas bancarias
+- name: Transferencias
+  description: Operaciones de transferencia entre cuentas
+paths:
+  /api/transferencias:
+    get:
+      tags:
+      - Transferencias
+      summary: Listar transferencias
+      description: Devuelve el historial completo de transferencias
+      operationId: listar
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transferencia'
+    post:
+      tags:
+      - Transferencias
+      summary: Realizar transferencia
+      description: Transfiere fondos entre dos cuentas existentes
+      operationId: realizar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudTransferencia'
+        required: true
+      responses:
+        "404":
+          description: Cuenta no encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Transferencia'
+        "201":
+          description: Transferencia completada
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Transferencia'
+        "400":
+          description: Datos inválidos o saldo insuficiente
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Transferencia'
+  /api/cuentas:
+    get:
+      tags:
+      - Cuentas
+      summary: Listar cuentas
+      description: Devuelve todas las cuentas registradas en el sistema
+      operationId: listar_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cuenta'
+    post:
+      tags:
+      - Cuentas
+      summary: Crear cuenta
+      description: Da de alta una nueva cuenta bancaria
+      operationId: crear
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudCuenta'
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+  /api/transferencias/{id}:
+    get:
+      tags:
+      - Transferencias
+      summary: Obtener transferencia por ID
+      operationId: obtenerPorId
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Transferencia'
+  /api/transferencias/cuenta/{numeroCuenta}:
+    get:
+      tags:
+      - Transferencias
+      summary: Listar transferencias de una cuenta
+      description: Muestra transferencias donde la cuenta participa como origen o
+        destino
+      operationId: listarPorCuenta
+      parameters:
+      - name: numeroCuenta
+        in: path
+        description: CBU de la cuenta
+        required: true
+        schema:
+          type: string
+        example: "0000123456789012345678"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transferencia'
+  /api/cuentas/{id}:
+    get:
+      tags:
+      - Cuentas
+      summary: Obtener cuenta por ID
+      description: Consulta una cuenta por su identificador interno
+      operationId: obtenerPorId_1
+      parameters:
+      - name: id
+        in: path
+        description: ID de la cuenta
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "404":
+          description: Cuenta no encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+        "200":
+          description: Cuenta encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+  /api/cuentas/numero/{numeroCuenta}:
+    get:
+      tags:
+      - Cuentas
+      summary: Obtener cuenta por número
+      description: Consulta una cuenta por su CBU
+      operationId: obtenerPorNumero
+      parameters:
+      - name: numeroCuenta
+        in: path
+        description: Número de cuenta de 22 dígitos
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+components:
+  schemas:
+    SolicitudTransferencia:
+      required:
+      - cuentaDestino
+      - cuentaOrigen
+      - monto
+      type: object
+      properties:
+        cuentaOrigen:
+          maxLength: 22
+          minLength: 22
+          type: string
+          description: CBU de la cuenta origen
+          example: "0000123456789012345678"
+        cuentaDestino:
+          maxLength: 22
+          minLength: 22
+          type: string
+          description: CBU de la cuenta destino
+          example: "0000987654321098765432"
+        monto:
+          minimum: 0.01
+          exclusiveMinimum: false
+          type: number
+          description: Monto a transferir
+          example: 1500.75
+        concepto:
+          maxLength: 200
+          minLength: 0
+          type: string
+          description: Concepto de la operación
+          example: Pago de servicios
+      description: Datos necesarios para realizar una transferencia
+    Transferencia:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador de la transferencia
+          format: int64
+          example: 10
+        cuentaOrigen:
+          type: string
+          description: Cuenta origen
+          example: "0000123456789012345678"
+        cuentaDestino:
+          type: string
+          description: Cuenta destino
+          example: "0000987654321098765432"
+        monto:
+          type: number
+          description: Monto transferido
+          example: 2500.0
+        fechaHora:
+          type: string
+          description: Fecha y hora de la operación
+          format: date-time
+        estado:
+          type: string
+          description: Estado de la transferencia
+          example: COMPLETADA
+        concepto:
+          type: string
+          description: Concepto o motivo de la transferencia
+          example: Pago de alquiler
+      description: Registro de una transferencia entre cuentas
+    SolicitudCuenta:
+      required:
+      - saldoInicial
+      - tipoCuenta
+      - titular
+      type: object
+      properties:
+        titular:
+          type: string
+          description: Nombre del titular
+          example: Juan Pérez
+        saldoInicial:
+          minimum: 0.00
+          exclusiveMinimum: false
+          type: number
+          description: Saldo inicial de la cuenta
+          example: 5000.0
+        tipoCuenta:
+          type: string
+          description: "Tipo de cuenta: CAJA_AHORRO o CUENTA_CORRIENTE"
+          example: CAJA_AHORRO
+        numeroCuenta:
+          maxLength: 22
+          minLength: 22
+          type: string
+          description: CBU opcional; si no se envía se genera automáticamente
+      description: Datos para dar de alta una nueva cuenta
+    Cuenta:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Identificador interno de la cuenta
+          format: int64
+          example: 1
+        numeroCuenta:
+          type: string
+          description: Número de cuenta (CBU simulado)
+          example: "0000123456789012345678"
+        titular:
+          type: string
+          description: Titular de la cuenta
+          example: María González
+        saldo:
+          type: number
+          description: Saldo disponible en pesos argentinos
+          example: 15000.5
+        tipoCuenta:
+          type: string
+          description: Tipo de cuenta
+          example: CAJA_AHORRO
+      description: Cuenta bancaria de un cliente
